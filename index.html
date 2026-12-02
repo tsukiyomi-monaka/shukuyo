@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>宿曜早見表｜あなたの「宿」と相性を調べる</title>
+<meta name="description" content="生年月日を入れるだけで、宿曜占星術のあなたの「宿（本命宿）」と、気になる人との相性（栄親・友衰・安壊・危成・命・業胎）がわかる無料の早見表。27宿それぞれの恋愛の癖と2027年の恋愛運も読めます。">
+<link rel="canonical" href="https://tsukiyomi-monaka.github.io/shukuyo/">
+<meta property="og:title" content="宿曜早見表｜あなたの「宿」と相性を調べる">
+<meta property="og:description" content="生年月日からあなたの宿と、気になる人との相性がわかる無料の早見表。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukiyomi-monaka.github.io/shukuyo/">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -71,6 +77,12 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
 /* ボタン */
 .calc-btn { width:100%; padding:14px; background:var(--accent); color:#fff; border:none; border-radius:8px; font-family:'Noto Serif JP',serif; font-size:14px; letter-spacing:.12em; cursor:pointer; transition:background .2s,transform .1s; margin-bottom:20px; }
 .calc-btn:hover { background:var(--ink); }
+.next-read { margin-top:18px; padding-top:16px; border-top:1px solid var(--moon-light); text-align:left; display:none; }
+.next-read.show { display:block; }
+.next-read-title { font-size:11px; color:var(--accent-soft); letter-spacing:.15em; margin-bottom:10px; display:block; text-align:center; }
+.next-read a { display:block; padding:12px 14px; margin-bottom:8px; border:1px solid var(--border); border-radius:8px; background:var(--paper); color:var(--ink); text-decoration:none; font-size:13px; line-height:1.6; }
+.next-read a:hover { border-color:var(--accent); background:var(--moon-pale); }
+.next-read a small { display:block; color:var(--ink-soft); font-size:11px; }
 .calc-btn:active { transform:scale(.99); }
 .calc-btn:disabled { opacity:.6; cursor:default; }
 
@@ -266,6 +278,11 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
         <span class="good-compat-title">✦ 相性のいい宿 TOP 3 ✦</span>
         <div class="good-compat-list" id="good-compat-list"></div>
       </div>
+      <!-- 次に読む（2026-12-02） -->
+      <div class="next-read" id="my-read">
+        <span class="next-read-title">✦ あなたの宿をもっと詳しく ✦</span>
+        <div id="my-read-list"></div>
+      </div>
     </div>
 
     <!-- 相性セクション -->
@@ -304,6 +321,10 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
           </div>
         </div>
         <p class="compat-note" id="compat-note"></p>
+        <div class="next-read" id="pair-read">
+          <span class="next-read-title">✦ ふたりのことをもっと詳しく ✦</span>
+          <div id="pair-read-list"></div>
+        </div>
       </div>
     </div>
 
@@ -771,6 +792,7 @@ function calcShuku() {
 
       // 相性TOP3を表示
       renderGoodCompat(shukuIdx);
+      renderMyRead(shukuIdx);
 
       // 相性セクション表示
       document.getElementById('partner-shuku').value = '';
@@ -789,6 +811,36 @@ function calcShuku() {
 // ════════════════════════════════
 // 相性計算
 // ════════════════════════════════
+
+// ════════════════════════════════
+// 次に読む（2026-12-02）：結果から、その宿の記事（note）と本棚へ
+// 生年月日はこのページの中だけで計算し、どこにも送らない
+// ════════════════════════════════
+const NOTE_LINKS = {"y27": {"参宿": "https://note.com/tsukuyomi_monaka/n/n6084d0ad947d", "房宿": "https://note.com/tsukuyomi_monaka/n/n0b673dcdaaa2", "斗宿": "https://note.com/tsukuyomi_monaka/n/n6d90b0e36194", "奎宿": "https://note.com/tsukuyomi_monaka/n/n1c7f2bc10b88", "室宿": "https://note.com/tsukuyomi_monaka/n/nd92c696c5c22", "鬼宿": "https://note.com/tsukuyomi_monaka/n/n5fee01b70781", "柳宿": "https://note.com/tsukuyomi_monaka/n/n8cafa420b3cc", "角宿": "https://note.com/tsukuyomi_monaka/n/nafb3b2542415", "觜宿": "https://note.com/tsukuyomi_monaka/n/nd202f4c02f7e", "井宿": "https://note.com/tsukuyomi_monaka/n/nf3abdbd25272", "翼宿": "https://note.com/tsukuyomi_monaka/n/n4d1ff2353b74", "軫宿": "https://note.com/tsukuyomi_monaka/n/n99cbdf6abd43", "氐宿": "https://note.com/tsukuyomi_monaka/n/na0770e84cdc8", "虚宿": "https://note.com/tsukuyomi_monaka/n/n7486bbe2ae88", "婁宿": "https://note.com/tsukuyomi_monaka/n/n02904b0cd747", "張宿": "https://note.com/tsukuyomi_monaka/n/n65f468323a7e", "昴宿": "https://note.com/tsukuyomi_monaka/n/nd7fdd6795fd9", "危宿": "https://note.com/tsukuyomi_monaka/n/nf6d1d9a1568b", "亢宿": "https://note.com/tsukuyomi_monaka/n/n1d3e2fd144dd", "壁宿": "https://note.com/tsukuyomi_monaka/n/n8f4b24b0e8c3", "心宿": "https://note.com/tsukuyomi_monaka/n/nd1febd0094fd", "畢宿": "https://note.com/tsukuyomi_monaka/n/nbe3768fbcacb", "箕宿": "https://note.com/tsukuyomi_monaka/n/ned4b07e87771", "星宿": "https://note.com/tsukuyomi_monaka/n/n20c388cd9aac", "尾宿": "https://note.com/tsukuyomi_monaka/n/n4730ec9f42f7", "女宿": "https://note.com/tsukuyomi_monaka/n/ncd386b8b241b", "胃宿": "https://note.com/tsukuyomi_monaka/n/nf46d558d4ae0"}, "pair": {"柳宿|斗宿": "https://note.com/tsukuyomi_monaka/n/nce9a0ab070ae", "心宿|斗宿": "https://note.com/tsukuyomi_monaka/n/ncb3c1cef1021", "氐宿|星宿": "https://note.com/tsukuyomi_monaka/n/n660f00a109b4", "星宿|氐宿": "https://note.com/tsukuyomi_monaka/n/n96aa118a74fc", "角宿|張宿": "https://note.com/tsukuyomi_monaka/n/n9f25cd771b33", "心宿|柳宿": "https://note.com/tsukuyomi_monaka/n/n7ef106acd751", "張宿|張宿": "https://note.com/tsukuyomi_monaka/n/n1761b7fa7f31", "星宿|斗宿": "https://note.com/tsukuyomi_monaka/n/n848a691e4cda", "斗宿|胃宿": "https://note.com/tsukuyomi_monaka/n/nbb5bf2ccff40", "角宿|斗宿": "https://note.com/tsukuyomi_monaka/n/neb3d51612305", "胃宿|角宿": "https://note.com/tsukuyomi_monaka/n/n253be664dd2d", "柳宿|角宿": "https://note.com/tsukuyomi_monaka/n/n4c063614cc01", "氐宿|張宿": "https://note.com/tsukuyomi_monaka/n/n83e804ff70bc", "張宿|斗宿": "https://note.com/tsukuyomi_monaka/n/nb938e1f70847", "角宿|角宿": "https://note.com/tsukuyomi_monaka/n/nc1ae372d90f5", "柳宿|危宿": "https://note.com/tsukuyomi_monaka/n/n7f423cfacc7d", "斗宿|角宿": "https://note.com/tsukuyomi_monaka/n/n8871ca8beb1e", "角宿|心宿": "https://note.com/tsukuyomi_monaka/n/nf2d17d5a2c7a", "角宿|柳宿": "https://note.com/tsukuyomi_monaka/n/na684acfac920", "星宿|胃宿": "https://note.com/tsukuyomi_monaka/n/n937766b396de", "氐宿|角宿": "https://note.com/tsukuyomi_monaka/n/nfdee003f925a", "胃宿|柳宿": "https://note.com/tsukuyomi_monaka/n/n1b9ae719c50a", "柳宿|張宿": "https://note.com/tsukuyomi_monaka/n/n5165dcd3064d", "張宿|胃宿": "https://note.com/tsukuyomi_monaka/n/nbac3aa4c16eb", "星宿|張宿": "https://note.com/tsukuyomi_monaka/n/n05cd899ed1c0", "柳宿|柳宿": "https://note.com/tsukuyomi_monaka/n/n9d46704362f2", "角宿|胃宿": "https://note.com/tsukuyomi_monaka/n/n708ab3a2f715", "張宿|角宿": "https://note.com/tsukuyomi_monaka/n/nfe5b077e1726", "柳宿|胃宿": "https://note.com/tsukuyomi_monaka/n/nb76dce517b39", "角宿|氐宿": "https://note.com/tsukuyomi_monaka/n/n9ed570880dc3", "角宿|星宿": "https://note.com/tsukuyomi_monaka/n/n2fb9325b4e9a", "胃宿|斗宿": "https://note.com/tsukuyomi_monaka/n/n0fc5172aea7c", "斗宿|柳宿": "https://note.com/tsukuyomi_monaka/n/n58c322ec5c0e", "柳宿|心宿": "https://note.com/tsukuyomi_monaka/n/n00483d939e19", "星宿|角宿": "https://note.com/tsukuyomi_monaka/n/n0e68d25de9bb", "房宿|角宿": "https://note.com/tsukuyomi_monaka/n/n3a9ff03426d1", "角宿|房宿": "https://note.com/tsukuyomi_monaka/n/na49ea12c0f86", "心宿|角宿": "https://note.com/tsukuyomi_monaka/n/na9b1aade0653", "張宿|柳宿": "https://note.com/tsukuyomi_monaka/n/n9c8a65084512", "危宿|柳宿": "https://note.com/tsukuyomi_monaka/n/nffb078746870", "張宿|星宿": "https://note.com/tsukuyomi_monaka/n/n1c7b74d91540", "張宿|氐宿": "https://note.com/tsukuyomi_monaka/n/na91f3c525597", "斗宿|斗宿": "https://note.com/tsukuyomi_monaka/n/nc6330f86f67d", "斗宿|心宿": "https://note.com/tsukuyomi_monaka/n/nd5595604f52b", "参宿|角宿": "https://note.com/tsukuyomi_monaka/n/n99089c33d9bc", "斗宿|張宿": "https://note.com/tsukuyomi_monaka/n/n1d1df7622796", "斗宿|星宿": "https://note.com/tsukuyomi_monaka/n/n23ceb911374a", "角宿|参宿": "https://note.com/tsukuyomi_monaka/n/n8bf2205c96f9", "胃宿|星宿": "https://note.com/tsukuyomi_monaka/n/nc3d15b5d85d1", "胃宿|張宿": "https://note.com/tsukuyomi_monaka/n/nf2d31f480e6b"}, "slug": {"昴宿": "subaru", "畢宿": "hitsu", "觜宿": "shi", "参宿": "san", "井宿": "ido", "鬼宿": "oni", "柳宿": "ryu", "星宿": "hoshi", "張宿": "cho", "翼宿": "yoku", "軫宿": "shin", "角宿": "kaku", "亢宿": "ko", "氐宿": "tei", "房宿": "bo", "心宿": "kokoro", "尾宿": "bi", "箕宿": "mi", "斗宿": "to", "女宿": "jo", "虚宿": "kyo", "危宿": "abu", "室宿": "shitsu", "壁宿": "heki", "奎宿": "kei", "婁宿": "ro", "胃宿": "i"}};
+const HONDANA = 'https://tsukiyomi-monaka.github.io/hondana/shuku/';
+function linkHTML(href, label, sub) {
+  const a = document.createElement('a');
+  a.href = href; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = label;
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; a.appendChild(s); }
+  return a;
+}
+function renderMyRead(idx) {
+  const name = SHUKU_DATA[idx].name, box = document.getElementById('my-read-list');
+  box.innerHTML = '';
+  if (NOTE_LINKS.y27[name]) box.appendChild(linkHTML(NOTE_LINKS.y27[name], '【2027年の恋愛運】' + name + 'のあなたへ', 'note・好きな人との1年を月ごとに'));
+  if (NOTE_LINKS.slug[name]) box.appendChild(linkHTML(HONDANA + 'me/' + NOTE_LINKS.slug[name] + '.html', name + 'の恋愛観・本音をまとめて読む', '宿曜モナカの本棚'));
+  document.getElementById('my-read').classList.toggle('show', box.children.length > 0);
+}
+function renderPairRead(my, partner) {
+  const me = SHUKU_DATA[my].name, you = SHUKU_DATA[partner].name, box = document.getElementById('pair-read-list');
+  box.innerHTML = '';
+  const k = me + '|' + you;
+  if (NOTE_LINKS.pair[k]) box.appendChild(linkHTML(NOTE_LINKS.pair[k], '好きな人が' + you + 'の、' + me + 'のあなたへ', 'note・' + me + '×' + you + 'の相性と本音'));
+  if (NOTE_LINKS.slug[you]) box.appendChild(linkHTML(HONDANA + 'partner/' + NOTE_LINKS.slug[you] + '.html', '好きな人が' + you + 'のときに読む記事', '宿曜モナカの本棚'));
+  document.getElementById('pair-read').classList.toggle('show', box.children.length > 0);
+}
+
 function calcCompat() {
   const partnerVal = document.getElementById('partner-shuku').value;
   if (partnerVal === '' || myShukuIdx === null) return;
@@ -808,6 +860,7 @@ function calcCompat() {
   document.getElementById('compat-work').textContent = kyori.work;
   document.getElementById('compat-note').textContent = kyori.note;
 
+  renderPairRead(myShukuIdx, partnerIdx);
   const cr = document.getElementById('compat-result');
   cr.classList.remove('show'); void cr.offsetWidth; cr.classList.add('show');
 }
