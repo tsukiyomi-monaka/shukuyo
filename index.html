@@ -219,7 +219,7 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
 <p class="how-title">STEP</p>
 <div class="steps">
   <div class="step"><span class="step-num">01</span><p class="step-text">生年月日を選んでください</p></div>
-  <div class="step"><span class="step-num">02</span><p class="step-text">出生時間を入れると より正確になります（任意）</p></div>
+  <div class="step"><span class="step-num">02</span><p class="step-text">出生時間を入れると 生まれたときの月の形が わかります（任意）</p></div>
   <div class="step"><span class="step-num">03</span><p class="step-text">「調べる」を押してください</p></div>
   <div class="step"><span class="step-num">04</span><p class="step-text">相手の宿を選ぶと相性も確認できます</p></div>
 </div>
@@ -253,7 +253,7 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
         <div><span class="field-label">分</span><select class="field-select" id="sel-min" disabled><option value="">--</option></select></div>
         <button class="time-clear-btn" onclick="clearTime()">クリア</button>
       </div>
-      <p class="time-hint">時間を入れると、宿の境界付近での精度が上がります。不明な場合は空白のまま調べてください。</p>
+      <p class="time-hint">宿は生まれた日（旧暦の日付）で決まり、時間では変わりません。時間を入れると、生まれたときの月の形（月齢）が少し正確になります。不明な場合は空白のまま調べてください。</p>
       <div class="notice warn" id="boundary-notice"></div>
     </div>
 
@@ -341,7 +341,7 @@ body { font-family:'Noto Sans JP',sans-serif; background:var(--paper); color:var
 
 <div class="footnote">
   <p>本命宿は「旧暦（太陰太陽暦）の生年月日」をもとに、月宿傍通暦（宿曜経の伝統的な対応表）で算出しています。</p>
-  <p>出生時間を入力すると、旧暦の日付またぎでの精度が向上します。閏月付近など一部の日付では前後1日の誤差が生じることがあります。</p>
+  <p>旧暦の日付は日本時間で数えるため、出生時間で宿は変わりません（出生時間は月齢の表示にだけ使います）。新月が夜0時に近い月の境目では、暦の計算方法によって旧暦の日付が1日ずれ、別の宿とされることがあります。その日は結果に注意を出します。閏月は国立天文台の旧暦の決まりにそろえています（2033年は国立天文台の案1）。</p>
   <p style="margin-top:10px;color:#9a8c7c;">© 月読モナカ</p>
 </div>
 
@@ -589,8 +589,19 @@ function calcLunarAndShuku(sy, sm, sd, shJST) {
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (KY_S[mid] <= dn) lo = mid; else hi = mid; }
   // 旧暦の日付は日本時間の日付で決まる（出生時間で月は変わらない。これまでの早見表も同じ）
   const lunarMonth = Math.abs(KY_M[lo]), leap = KY_M[lo] < 0, lunarDay = dn - KY_S[lo] + 1;
+  // この日が月の始まり（1日）か終わりの日で、その境目の新月が日本時間の夜0時の前後30分なら edge = true
+  let edge = false;
+  const bStart = dn === KY_S[lo] ? KY_S[lo] : (dn === KY_S[lo + 1] - 1 ? KY_S[lo + 1] : null);
+  if (bStart !== null) {
+    const mid = bStart + 2440587.5 - 9 / 24; // その日の0時（日本時間）のJD
+    const k0 = Math.round((mid - 2451550.09766) / 29.530588861);
+    for (let k = k0 - 1; k <= k0 + 1; k++) {
+      const mins = (newMoonJD(k) - mid) * 1440;
+      if (Math.abs(mins) < 30 || Math.abs(mins - 1440) < 30) edge = true;
+    }
+  }
   const shukuIdx = (MONTH_BASE_IDX[lunarMonth] + lunarDay - 1) % 27;
-  return { lunarMonth, lunarDay, leap, shukuIdx, monthLabel: (leap ? '閏' : '') + lunarMonth };
+  return { lunarMonth, lunarDay, leap, shukuIdx, edge, monthLabel: (leap ? '閏' : '') + lunarMonth };
 }
 function getMoonAge(jd) {
   return ((jd - 2451551.259) % 29.53058867 + 29.53058867) % 29.53058867;
@@ -724,20 +735,15 @@ function calcShuku() {
     try {
       const result = calcLunarAndShuku(y, m, d, shJST);
       if (!result) { alert('算出できませんでした。日付を確認してください。'); return; }
-      const { lunarMonth, lunarDay, shukuIdx, monthLabel } = result;
+      const { lunarMonth, lunarDay, shukuIdx, monthLabel, edge } = result;
       myShukuIdx = shukuIdx;
       const s = SHUKU_DATA[shukuIdx];
 
       // 境界通知
       const notice = document.getElementById('boundary-notice');
-      if (isBoundaryDay(lunarDay) && !hasTime) {
-        const prev = SHUKU_DATA[(shukuIdx-1+27)%27];
-        const next = SHUKU_DATA[(shukuIdx+1)%27];
-        notice.innerHTML = `⚠ 旧暦${monthLabel}月${lunarDay}日は宿の切り替わり付近です。出生時間によって<strong>${prev.name}</strong>または<strong>${next.name}</strong>になる可能性があります。`;
+      if (edge) {
+        notice.innerHTML = `⚠ 旧暦${monthLabel}月${lunarDay}日は、月の境目の新月が夜0時に近い日です。暦の計算方法によっては旧暦の日付が1日ずれて、別の宿とされることがあります（出生時間では変わりません）。`;
         notice.className = 'notice warn show';
-      } else if (hasTime) {
-        notice.innerHTML = `✓ 旧暦${monthLabel}月${lunarDay}日として出生時間を考慮して計算しました。`;
-        notice.className = 'notice info show';
       } else {
         notice.innerHTML = `旧暦 ${monthLabel}月${lunarDay}日をもとに算出しました。`;
         notice.className = 'notice info show';
@@ -756,10 +762,10 @@ function calcShuku() {
 
       const badge = document.getElementById('res-time-badge');
       if (hasTime) {
-        badge.textContent = `${String(parseInt(hVal)).padStart(2,'0')}:${String(parseInt(minVal)).padStart(2,'0')}（JST）を考慮 / 旧暦${monthLabel}月${lunarDay}日`;
+        badge.textContent = `旧暦${monthLabel}月${lunarDay}日 / 月齢は${String(parseInt(hVal)).padStart(2,'0')}:${String(parseInt(minVal)).padStart(2,'0')}（日本時間）で計算`;
         badge.className = 'result-time-badge with-time';
       } else {
-        badge.textContent = `旧暦${monthLabel}月${lunarDay}日（出生時間なし）`;
+        badge.textContent = `旧暦${monthLabel}月${lunarDay}日（月齢は正午で計算）`;
         badge.className = 'result-time-badge no-time';
       }
 
