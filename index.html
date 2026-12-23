@@ -477,13 +477,17 @@ function getDiffToKyori(diff) {
 }
 
 // 月相データ
-const MOON_PHASES = [
-  {name:"新月",icon:"🌑"},{name:"繊月",icon:"🌒"},{name:"三日月",icon:"🌒"},
-  {name:"上弦に向かう月",icon:"🌓"},{name:"上弦の月",icon:"🌓"},{name:"十日夜",icon:"🌔"},
-  {name:"十三夜月",icon:"🌔"},{name:"満月に近い",icon:"🌕"},{name:"満月",icon:"🌕"},
-  {name:"十六夜",icon:"🌖"},{name:"立待月",icon:"🌖"},{name:"居待月",icon:"🌗"},
-  {name:"下弦の月",icon:"🌗"},{name:"有明月",icon:"🌘"},
+// 月の形（2026-12-23 直し）。以前は29.5日を14等分していて、後半ほど名前がずれていた（月齢26が「下弦」など）
+// 呼び名は旧暦の日付から来ている（三日月＝旧暦3日・立待月＝旧暦17日）ので、名前は旧暦の日付で引く。
+// 絵は実際の月齢（直前の新月からの日数）で引く。upto = この月齢未満ならこの絵
+const MOON_ICONS = [
+  {upto:1, icon:"🌑"}, {upto:6, icon:"🌒"}, {upto:9, icon:"🌓"}, {upto:13.5, icon:"🌔"},
+  {upto:16.5, icon:"🌕"}, {upto:21, icon:"🌖"}, {upto:24, icon:"🌗"}, {upto:28.5, icon:"🌘"}, {upto:99, icon:"🌑"},
 ];
+const MOON_DAY_NAMES = [null,
+  "新月（朔）", "二日月（繊月）", "三日月", "四日月", "五日月", "六日月", "七日月（上弦のころ）", "八日月（上弦のころ）", "九日月", "十日月",
+  "十一夜", "十二夜", "十三夜", "十四夜", "十五夜（望月）", "十六夜（いざよい）", "立待月", "居待月", "寝待月", "更待月",
+  "有明月", "下弦の月", "下弦の月", "有明月", "有明月", "有明月", "有明月", "有明月", "晦（つごもり）の月", "晦（つごもり）の月"];
 
 // ════════════════════════════════
 // 旧暦変換・宿算出（月宿傍通暦）
@@ -603,8 +607,11 @@ function calcLunarAndShuku(sy, sm, sd, shJST) {
   const shukuIdx = (MONTH_BASE_IDX[lunarMonth] + lunarDay - 1) % 27;
   return { lunarMonth, lunarDay, leap, shukuIdx, edge, monthLabel: (leap ? '閏' : '') + lunarMonth };
 }
+// 月齢 = 直前の新月（Meeus の式で求めた実際の時刻）からの日数（2026-12-23 直し。以前は平均の周期で数えていて1日以上ずれる日があった）
 function getMoonAge(jd) {
-  return ((jd - 2451551.259) % 29.53058867 + 29.53058867) % 29.53058867;
+  const k0 = Math.floor((jd - 2451550.09766) / 29.530588861) + 1;
+  for (let k = k0; k >= k0 - 2; k--) { const nm = newMoonJD(k) - 69 / 86400; if (nm <= jd) return jd - nm; }
+  return 0;
 }
 function isBoundaryDay(lunarDay) { return lunarDay === 1 || lunarDay >= 29; }
 
@@ -752,7 +759,7 @@ function calcShuku() {
       // 月齢
       const jd = gregorianToJD(y, m, d, (shJST !== undefined ? shJST : 12) - 9);
       const moonAge = getMoonAge(jd);
-      const phase = MOON_PHASES[Math.min(Math.floor(moonAge / (29.53/14)), 13)];
+      const phase = { icon: MOON_ICONS.find((p) => moonAge < p.upto).icon, name: MOON_DAY_NAMES[lunarDay] || '' };
 
       // 表示
       document.getElementById('res-name').textContent = s.name;
